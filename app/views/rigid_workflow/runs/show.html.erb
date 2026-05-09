@@ -1,0 +1,130 @@
+<div class="p-6 space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <%= link_to overview_path, class: "text-sm text-gray-500 hover:text-gray-700 mb-2 block" do %>
+       Rigid Workflow »
+      <% end %>
+      <h1 class="text-3xl font-bold text-gray-900"><%= @run.workflow_class %> <%= content_tag(:code, @run.id.to_s[0..12], class:"font-mono select-all") %></h1>
+    </div>
+    <div class="flex items-center" data-controller="selection">
+      <%= form_with url: runs_bulk_action_path, method: :post, data: { selection_target: "actionForm" }, class: "inline" do |f| %>
+        <% available_actions = run_actions_for(@run.status).split(",").map(&:strip) %>
+        <%= hidden_field_tag :bulk_action, "", data: { selection_target: "action" } %>
+        <%= hidden_field_tag "ids[]", @run.id, data: { selection_target: "actionIds" } %>
+        <div class="flex items-center shadow-lg border border-gray-200 rounded-lg overflow-hidden">
+          <button type="button" data-action="click->selection#submitBulk" data-type="retry" data-selection-target="actionButton" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 border-r border-gray-200 <%= 'opacity-50 cursor-not-allowed' unless available_actions.include?("retry") %>" <%= "disabled" unless available_actions.include?("retry") %>>
+            Retry
+          </button>
+          <button type="button" data-action="click->selection#submitBulk" data-type="cancel" data-selection-target="actionButton" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 <%= 'opacity-50 cursor-not-allowed' unless available_actions.include?("cancel") %>" <%= "disabled" unless available_actions.include?("cancel") %>>
+            Cancel
+          </button>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="bg-white p-4 border border-gray-300 rounded-lg">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Run Details</h2>
+    <div class="grid grid-flow-col grid-rows-4 gap-4">
+      <% %w[created_at started_at finished_at updated_at duration id workflow_class version params status iterations].each do |key| %>
+        <% 
+          value = if @run.respond_to?(key)
+                    @run.send(key)
+                  elsif @run.attributes.key?(key)
+                    @run.attributes[key]
+                  else
+                    @run.try(key.to_sym)
+                  end
+        %>
+        <% next if value.nil? %>
+        <div class="space-y-1">
+          <p class="text-xs font-medium text-gray-400 uppercase"><%= key.humanize %></p>
+          <p class="text-sm text-gray-800">
+            <%= format_attribute(key, value) %>
+          </p>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="bg-white p-4 border border-gray-300 rounded-lg">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Steps History</h2>
+    <% if @run.steps.any? %>
+      <% @run.steps.order(:id).each do |step| %>
+        <div class="mb-2 pb-2 border-b border-gray-100 last:border-0">
+          <div class="flex items-center justify-between">
+            <h3 class="font-medium text-gray-900">
+              <%= step.step_name %>
+              <span class="text-sm font-normal text-gray-500 ml-2"><%= step.activity_class %></span>
+            </h3>
+            <span class="<%= step.completed? ? 'bg-green-100 text-green-700' : step.failed? ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700' %> px-2 py-1 rounded-full text-xs font-medium capitalize">
+              <%= step.status %>
+            </span>
+          </div>
+
+          <% if step.attempts.any? %>
+            <div class="mt-2 space-y-1">
+              <% step.attempts.order(:attempt_number).each do |attempt| %>
+                <div class="ml-4 px-3 py-1.5 bg-gray-50 rounded text-xs leading-tight">
+                  <div>
+                    <span class="font-medium">Attempt #<%= attempt.attempt_number %></span>
+                    <span class="<%= attempt.completed? ? 'text-green-600' : attempt.failed? ? 'text-red-600' : 'text-blue-600' %> ml-2"><%= attempt.status %></span>
+                    <% if attempt.started_at %>
+                      <span class="text-gray-400 ml-2">Started: <%= format_datetime(attempt.started_at) %></span>
+                    <% end %>
+                    <% if attempt.finished_at %>
+                      <span class="text-gray-400 ml-2">Finished: <%= format_datetime(attempt.finished_at) %></span>
+                    <% end %>
+                  </div>
+                  <% if attempt.error_details.present? %>
+                    <div class="text-red-500">
+                      <strong>Error:</strong> <%= attempt.error_details["message"] %>
+                    </div>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="text-gray-500 text-sm">No steps recorded for this run.</p>
+    <% end %>
+  </div>
+
+  <div data-controller="workflow-viz" 
+       data-workflow-viz-run-id-value="<%= @run.id %>"
+       class="w-full border border-gray-300 rounded-lg bg-white p-4">
+    <div data-workflow-viz-target="chart" class="w-full"></div>
+
+    <!-- Templates -->
+    <template data-workflow-viz-target="stepDetailTemplate">
+      <h3 class="text-md font-semibold text-gray-900 mb-2">Step: <span data-field="name"></span></h3>
+      <div class="grid grid-cols-2 gap-4">
+        <p class="text-sm"><span class="font-medium text-gray-500">Started:</span> <span data-field="started"></span></p>
+        <p class="text-sm"><span class="font-medium text-gray-500">Finished:</span> <span data-field="finished"></span></p>
+        <p class="text-sm"><span class="font-medium text-gray-500">Status:</span> <span data-field="status"></span></p>
+        <p class="text-sm text-red-500 col-span-2 hidden" data-field="error-container"><span class="font-medium">Error:</span> <span data-field="error"></span></p>
+      </div>
+    </template>
+
+    <template data-workflow-viz-target="signalDetailTemplate">
+      <h3 class="text-md font-semibold text-gray-900 mb-2"><span data-field="type"></span>: <span data-field="name"></span></h3>
+      <div class="grid grid-cols-2 gap-4">
+        <p class="text-sm"><span class="font-medium text-gray-500">Started:</span> <span data-field="started"></span></p>
+        <p class="text-sm"><span class="font-medium text-gray-500">Finished:</span> <span data-field="finished"></span></p>
+        <p class="text-sm text-red-500 col-span-2 hidden" data-field="error-container"><span class="font-medium">Error:</span> <span data-field="error"></span></p>
+      </div>
+    </template>
+
+    <template data-workflow-viz-target="listItemTemplate">
+      <div class="border-b border-gray-100 py-2 flex items-center justify-between">
+        <div>
+          <span class="text-sm font-medium text-gray-900" data-field="name"></span>
+          <span class="text-xs text-gray-500 ml-2" data-field="type"></span>
+        </div>
+        <div class="text-sm text-gray-600" data-field="status"></div>
+      </div>
+    </template>
+  </div>
+</div>

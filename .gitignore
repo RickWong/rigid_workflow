@@ -1,0 +1,35 @@
+# Bundler
+/.bundle/
+vendor/bundle
+
+# Gem artifacts
+*.gem
+pkg/
+
+# Coverage
+/coverage/
+
+# Logs
+/log/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+
+# Ruby LSP
+.ruby-lsp/
+
+# Test artifacts
+/.rspec
+
+# Temp
+/tmp/
+
+# Gemfile.lock - typically committed for gems
+Gemfile.lock

@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+require "bundler/setup"
+require "rails"
+require "active_record"
+require "rigid_workflow"
+
+puts "Running migrations..."
+
+ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
+
+ActiveRecord::Schema.define do
+  create_table :rigid_workflow_runs, id: :string, if_not_exists: true do |t|
+    t.string :workflow_class, null: false
+    t.integer :version, default: 1, null: false
+    t.json :params, default: {}
+    t.json :memory, default: {}
+    t.string :status, default: "pending", null: false
+    t.integer :iterations, default: 0
+    t.datetime :started_at
+    t.datetime :finished_at
+    t.timestamps
+  end
+
+  create_table :rigid_workflow_steps, id: :string, if_not_exists: true do |t|
+    t.string :rigid_workflow_run_id, null: false
+    t.string :step_name, null: false
+    t.string :activity_class, null: false
+    t.json :input, default: {}
+    t.string :status, default: "pending", null: false
+    t.integer :max_attempts, default: 3
+    t.datetime :scheduled_at
+    t.timestamps
+  end
+
+  create_table :rigid_workflow_step_attempts, id: :string, if_not_exists: true do |t|
+    t.string :rigid_workflow_step_id, null: false
+    t.integer :attempt_number, null: false
+    t.string :status, default: "running", null: false
+    t.json :input, default: {}
+    t.json :output, default: {}
+    t.json :error_details
+    t.datetime :started_at
+    t.datetime :finished_at
+    t.datetime :failed_at
+    t.timestamps
+  end
+
+  # Indexes for step_attempts
+  add_index :rigid_workflow_step_attempts, :rigid_workflow_step_id,
+            name: "index_rigid_workflow_step_attempts_on_step_id"
+  add_index :rigid_workflow_step_attempts,
+            [:rigid_workflow_step_id, :attempt_number],
+            unique: true,
+            name: "index_rigid_workflow_step_attempts_on_step_and_attempt"
+  add_index :rigid_workflow_step_attempts, :status,
+            name: "index_rigid_workflow_step_attempts_on_status"
+
+  create_table :rigid_workflow_signals, id: :string, if_not_exists: true do |t|
+    t.string :rigid_workflow_run_id, null: false
+    t.string :name, null: false
+    t.json :payload, default: {}
+    t.datetime :received_at
+    t.datetime :canceled_at
+    t.datetime :expires_at
+    t.timestamps
+  end
+end
+
+puts "Migrations complete!"

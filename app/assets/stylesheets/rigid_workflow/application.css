@@ -1,0 +1,68 @@
+button {
+  cursor: pointer;
+}
+
+/* vis-timeline */
+
+html .vis-timeline {
+  border: 1px solid var(--color-gray-200);
+  border-radius: 0.5rem;
+}
+
+html .vis-timeline .vis-top {
+  background-color: color-mix(in srgb, var(--color-gray-100), transparent 50%);
+  font-size: 0.9rem;
+}
+
+html .vis-timeline .vis-panel {
+  border-color: var(--color-gray-200);
+}
+
+html .vis-timeline .vis-top .vis-major {
+  font-weight: 500;
+}
+
+html .vis-timeline .vis-center {
+  background-image:
+    linear-gradient(to right, transparent 39px, #f1f5f9 1px),
+    linear-gradient(to bottom, transparent 39px, #f1f5f9 1px);
+  background-size: 40px 40px;
+  background-color: #ffffff;
+}
+
+html .vis-item .vis-item-overflow {
+  overflow: visible;
+}
+
+html .vis-item .vis-item-content {
+  font-size: 0.8rem;
+  position: relative;
+  padding-right: 14px;
+}
+
+html .vis-item .vis-item-content::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 5px;
+}
+
+html .vis-item.timeline-status-completed .vis-item-content::after {
+  background-color: #16a34a;
+}
+
+html .vis-item.timeline-status-failed .vis-item-content::after {
+  background-color: #dc2626;
+}
+
+html .vis-item.timeline-status-pending .vis-item-content::after,
+html .vis-item.timeline-status-running .vis-item-content::after {
+  background-color: #9ca3af;
+}
+
+html .vis-item.timeline-status-canceled .vis-item-content::after {
+  background-color: #6b7280;
+}

@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+# RigidWorkflow Configuration
+#
+# This initializer configures RigidWorkflow's behavior. All options have
+# sensible defaults - only configure what you need to override.
+#
+# SECURITY: The admin_controller is REQUIRED for authentication.
+# The engine's admin UI has NO built-in authentication.
+# Set this to a controller that already enforces authentication
+# (e.g., Admin::BaseController with Devise, or your custom admin controller).
+# The engine's ApplicationController will inherit from this class.
+# Without this, all workflow data is publicly accessible when mounted.
+RigidWorkflow.configure do |config|
+  # The controller to use for the admin UI. Inherit from your admin base controller
+  # to automatically apply authentication/authorization.
+  config.admin_controller = "MyAdminController"
+
+  # Maximum retry attempts for failed activities.
+  config.max_attempts = 3
+
+  # Base delay for exponential backoff retries (in seconds).
+  config.retry_delay = 15.seconds
+end

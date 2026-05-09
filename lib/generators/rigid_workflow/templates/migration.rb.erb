@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+class CreateRigidWorkflowTables < ActiveRecord::Migration[<%= migration_version.delete("[]") %>]
+  def change
+    create_table :rigid_workflow_runs, id: :string, if_not_exists: true do |t|
+      t.string :workflow_class, null: false
+      t.integer :version, default: 1, null: false
+      t.json :params, default: {}
+      t.json :memory, default: {}
+      t.string :status, default: "pending", null: false
+      t.integer :iterations, default: 0
+      t.datetime :started_at
+      t.datetime :finished_at
+      t.timestamps
+    end
+
+    add_index :rigid_workflow_runs, :workflow_class, if_not_exists: true
+    add_index :rigid_workflow_runs, :status, if_not_exists: true
+
+    create_table :rigid_workflow_steps, id: :string, if_not_exists: true do |t|
+      t.string :rigid_workflow_run_id, null: false
+      t.string :step_name, null: false
+      t.string :activity_class, null: false
+      t.json :input, default: {}
+      t.json :output, default: {}
+      t.json :error_details
+      t.string :status, default: "pending", null: false
+      t.integer :attempt, default: 1
+      t.integer :max_attempts, default: 3
+      t.datetime :started_at
+      t.datetime :finished_at
+      t.datetime :failed_at
+      t.datetime :scheduled_at
+      t.timestamps
+    end
+
+    add_index :rigid_workflow_steps, :rigid_workflow_run_id, if_not_exists: true
+    add_index :rigid_workflow_steps, :step_name, if_not_exists: true
+    add_index :rigid_workflow_steps, [:rigid_workflow_run_id, :step_name], unique: true, if_not_exists: true
+
+    create_table :rigid_workflow_signals, id: :string, if_not_exists: true do |t|
+      t.string :rigid_workflow_run_id, null: false
+      t.string :name, null: false
+      t.json :payload, default: {}
+      t.datetime :received_at
+      t.datetime :canceled_at
+      t.datetime :expires_at
+      t.timestamps
+    end
+
+    add_index :rigid_workflow_signals, :rigid_workflow_run_id, if_not_exists: true
+    add_index :rigid_workflow_signals, [:rigid_workflow_run_id, :name], unique: true, if_not_exists: true
+  end
+end

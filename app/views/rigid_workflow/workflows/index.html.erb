@@ -1,0 +1,82 @@
+
+<div class="p-6 space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <%= link_to overview_path, class: "text-sm text-gray-500 hover:text-gray-700 mb-2 block" do %>
+       Rigid Workflow »
+      <% end %>
+      <h1 class="text-3xl font-bold text-gray-900">Overview</h1>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden relative" data-controller="selection">
+    <!-- Floating Action Bar -->
+    <div data-selection-target="actionBar" class="hidden absolute mt-1 ml-10 flex items-center shadow-lg border border-gray-200 rounded-lg overflow-hidden bg-white z-10">
+      <%= form_with url: "#", method: :post, data: { selection_target: "actionForm" } do |f| %>
+        <div class="flex items-center divide-x divide-gray-200">
+          <button type="button" data-action="click->selection#deselectAll" class="px-2 py-2 text-gray-400 hover:text-gray-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50 border-b border-gray-200">
+          <tr>
+            <th class="px-4 py-3 text-left"><input type="checkbox" data-selection-target="selectAll" data-action="change->selection#toggleAll" class="cursor-default rounded border-gray-300 text-blue-600 focus:ring-blue-500"></th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Workflow</th>
+            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Completed</th>
+            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Active</th>
+            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Pending</th>
+            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Failed</th>
+            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Success %</th>
+            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Duration P50</th>
+          </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+          <% total_completed = 0; total_active = 0; total_pending = 0; total_failed = 0 %>
+          <% @stats.each do |stat| %>
+            <% stat = stat.with_indifferent_access %>
+            <% total_completed += stat[:completed_runs].to_i %>
+            <% total_active += stat[:active_runs].to_i %>
+            <% total_pending += stat[:pending_runs].to_i %>
+            <% total_failed += stat[:failed_runs].to_i %>
+            <tr>
+              <td class="px-4 py-4 whitespace-nowrap"><input type="checkbox" data-selection-target="row" data-action="change->selection#toggleRow" class="cursor-default rounded border-gray-300 text-gray-600 focus:ring-gray-500" value="<%= stat[:workflow_class] %>"></td>
+              <td class="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900"><%= stat[:workflow_class] %></td>
+              <td class="px-4 py-4 text-center whitespace-nowrap text-sm">
+                <%= link_to number_with_delimiter(stat[:completed_runs]), completed_runs_path(workflow: stat[:workflow_class]), class: "text-gray-600 hover:text-gray-800" %>
+              </td>
+              <td class="px-4 py-4 text-center whitespace-nowrap text-sm">
+                <%= link_to number_with_delimiter(stat[:active_runs]), active_runs_path(workflow: stat[:workflow_class]), class: "text-gray-600 hover:text-gray-800" %>
+              </td>
+              <td class="px-4 py-4 text-center whitespace-nowrap text-sm">
+                <%= link_to number_with_delimiter(stat[:pending_runs]), pending_runs_path(workflow: stat[:workflow_class]), class: "text-gray-600 hover:text-gray-800" %>
+              </td>
+              <td class="px-4 py-4 text-center whitespace-nowrap text-sm">
+                <%= link_to number_with_delimiter(stat[:failed_runs]), failed_runs_path(workflow: stat[:workflow_class]), class: "text-gray-600 hover:text-gray-800" %>
+              </td>
+              <td class="px-4 py-4 text-center whitespace-nowrap text-sm"><%= stat[:success_rate].to_f.round(1) %>%</td>
+              <td class="px-4 py-4 text-center whitespace-nowrap text-sm"><%= stat[:p50_duration] ? format_duration(ActiveSupport::Duration.parse(stat[:p50_duration])) : "-" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot class="bg-gray-50 border-t border-gray-200">
+          <tr>
+            <td class="px-4 py-4"></td>
+            <td class="px-4 py-4"></td>
+            <td class="px-4 py-4 text-center text-sm font-bold text-gray-900"><%= number_with_delimiter(total_completed) %></td>
+            <td class="px-4 py-4 text-center text-sm font-bold text-gray-900"><%= number_with_delimiter(total_active) %></td>
+            <td class="px-4 py-4 text-center text-sm font-bold text-gray-900"><%= number_with_delimiter(total_pending) %></td>
+            <td class="px-4 py-4 text-center text-sm font-bold text-gray-900"><%= number_with_delimiter(total_failed) %></td>
+            <td class="px-4 py-4 text-center text-sm font-bold text-gray-900">
+              <% total_runs = total_completed + total_failed %>
+              <%= total_runs > 0 ? number_to_percentage(100.0 * total_completed / total_runs, precision: 1) : 0 %>
+            </td>
+            <td class="px-4 py-4"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
